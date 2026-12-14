@@ -106,9 +106,9 @@ const variables = [
     field_type: "text",
   },
   {
-    name: "Mods (CurseForge IDs)",
+    name: "Mods (Steam Workshop IDs)",
     description:
-      "IDs de mods separados por virgula. Ex.: 895711211,1609138312. Baixados automaticamente via CurseForge.",
+      "IDs de mods do Steam Workshop (o numero depois de id= na URL), separados por virgula e sem espaco. Ex.: 1404697612,895711211. A ordem define a prioridade (o primeiro tem prioridade). Baixados/atualizados automaticamente ao iniciar via SteamCMD 64-bit (box64).",
     env_variable: "GAME_MOD_IDS",
     default_value: "",
     user_viewable: true,
@@ -206,7 +206,7 @@ const egg = {
   name: "ARK: Survival Evolved (ARM64 / Box64)",
   author: "ark-arm64@example.com",
   description:
-    "ARK: Survival Evolved dedicado em ARM64 (Oracle Ampere A1, Raspberry Pi, etc.) usando box64 para emular o binario x86_64. Imagem com box64/box86, Xvfb e rcon. EXPERIMENTAL: performance menor que x86_64 e nao suportado pela Studio Wildcard. Inclui instalacao via SteamCMD, desligamento gracioso por RCON, suporte a mods (CurseForge), cluster e arquivos de configuracao padrao (GameUserSettings.ini, Game.ini, Engine.ini).",
+    "ARK: Survival Evolved dedicado em ARM64 (Oracle Ampere A1, Raspberry Pi, etc.) usando box64 para emular o binario x86_64. Imagem com box64/box86, Xvfb e rcon. EXPERIMENTAL: performance menor que x86_64 e nao suportado pela Studio Wildcard. Inclui instalacao via SteamCMD, desligamento gracioso por RCON, suporte a mods do Steam Workshop (com wrapper ARM64 do SteamCMD), cluster e arquivos de configuracao padrao (GameUserSettings.ini, Game.ini, Engine.ini).",
   features: ["steam_disk_space"],
   docker_images: {
     "Emulation box64 box86 Xvfb rcon - ARM64":

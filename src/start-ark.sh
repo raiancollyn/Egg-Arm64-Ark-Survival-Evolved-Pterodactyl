@@ -42,6 +42,23 @@ fi
 
 cd /home/container/ShooterGame/Binaries/Linux || exit 1
 
+# --- Mods do Workshop (Steam) ------------------------------------------------
+# Com -automanagedmods a ARK chama Engine/Binaries/ThirdParty/SteamCMD/Linux/
+# steamcmd.sh para baixar/atualizar os mods. Esse SteamCMD empacotado e x86 e
+# quebra no ARM64 (o box86 nao carrega o steamclient.so novo). Trocamos o
+# script por um wrapper que chama o SteamCMD 64-bit (box64) que instalamos em
+# /home/container/steamcmd. Os downloads caem em ~/Steam/steamapps, que ja esta
+# ligado por symlink em Engine/Binaries/ThirdParty/SteamCMD/Linux/steamapps.
+ARK_STEAMCMD_DIR="/home/container/Engine/Binaries/ThirdParty/SteamCMD/Linux"
+if [ -x /home/container/steamcmd/linux64/steamcmd ] && [ -d "${ARK_STEAMCMD_DIR}" ]; then
+    cat > "${ARK_STEAMCMD_DIR}/steamcmd.sh" <<'EOF_ARK_STEAMCMD'
+#!/bin/bash
+exec box64 /home/container/steamcmd/linux64/steamcmd +@sSteamCmdForcePlatformType linux "$@"
+EOF_ARK_STEAMCMD
+    chmod +x "${ARK_STEAMCMD_DIR}/steamcmd.sh"
+    ln -sfn ../../../../../Steam/steamapps "${ARK_STEAMCMD_DIR}/steamapps"
+fi
+
 # --- Monta a URL de inicializacao da ARK -------------------------------------
 SERVER_URL="${SERVER_MAP}?listen?SessionName=${SESSION_NAME}"
 if [ -n "${ARK_PASSWORD}" ]; then
@@ -68,8 +85,10 @@ if [ -n "${CLUSTER_DIR}" ]; then
     EXTRA_ARGS+=("-ClusterDirOverride=${CLUSTER_DIR}")
 fi
 if [ -n "${GAME_MOD_IDS}" ]; then
-    # ASE atual baixa mods pela CurseForge; -mods= acelera/garante o download
-    EXTRA_ARGS+=("-mods=${GAME_MOD_IDS}")
+    # ASE (Steam Workshop): -automanagedmods baixa/instala/atualiza os mods
+    # listados em ?GameModIds= antes de subir o servidor. O wrapper de
+    # steamcmd.sh acima faz o download via SteamCMD 64-bit + box64.
+    EXTRA_ARGS+=("-automanagedmods")
 fi
 
 echo "=============================================================="

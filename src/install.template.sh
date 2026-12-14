@@ -71,6 +71,16 @@ tar -xzf /tmp/steamcmd.tar.gz -C /mnt/server/steamcmd
 mkdir -p /mnt/server/Engine/Binaries/ThirdParty/SteamCMD/Linux
 tar -xzf /tmp/steamcmd.tar.gz -C /mnt/server/Engine/Binaries/ThirdParty/SteamCMD/Linux
 
+# Wrapper ARM64 do SteamCMD que a ARK usa para baixar mods (-automanagedmods).
+# O binario x86 do bundle nao roda bem no ARM64; o wrapper usa o SteamCMD
+# 64-bit instalado em /home/container/steamcmd via box64.
+ARK_STEAMCMD_DIR="/mnt/server/Engine/Binaries/ThirdParty/SteamCMD/Linux"
+cat > "${ARK_STEAMCMD_DIR}/steamcmd.sh" <<'EOF_ARK_STEAMCMD'
+#!/bin/bash
+exec box64 /home/container/steamcmd/linux64/steamcmd +@sSteamCmdForcePlatformType linux "$@"
+EOF_ARK_STEAMCMD
+chmod +x "${ARK_STEAMCMD_DIR}/steamcmd.sh"
+
 export HOME=/mnt/server
 cd /mnt/server/steamcmd || exit 1
 

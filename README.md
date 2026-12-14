@@ -58,8 +58,8 @@ arquivo `.json` para importar. Os scripts em `src/` servem para manter/entender 
   3. aguarda o RCON responder e imprime `ARK_SERVER_READY` (string de "done" do
      Pterodactyl);
   4. no stop (`^C`), executa `SaveWorld` + `DoExit` via RCON e encerra com segurança.
-- **Mods:** IDs da CurseForge em `GAME_MOD_IDS`; são passados em `?GameModIds=` e
-  `-mods=`.
+- **Mods:** IDs do Steam Workshop em `GAME_MOD_IDS`; passados em `?GameModIds=` +
+  `-automanagedmods` (download via SteamCMD 64-bit/box64 — ver seção 6).
 - **Cluster:** `CLUSTER_ID` + `CLUSTER_DIR` (a pasta precisa ser um *mount*
   compartilhado entre os servidores no Pterodactyl).
 - **Atualização:** use o botão **Reinstall** (mantenha `AUTO_UPDATE=0`).
@@ -173,7 +173,7 @@ sudo systemctl restart systemd-binfmt
 | `QUERY_PORT` | `27015` | UDP de query (allocation separada). |
 | `RCON_PORT` | `27020` | TCP do RCON (allocation separada). |
 | `BATTLE_EYE` | `0` | `0` adiciona `-NoBattlEye` (recomendado; BattlEye não roda emulado). |
-| `GAME_MOD_IDS` | *(vazio)* | IDs CurseForge separados por vírgula. |
+| `GAME_MOD_IDS` | *(vazio)* | IDs do Steam Workshop separados por vírgula (ordem = prioridade). Ex.: `1404697612`. |
 | `CLUSTER_ID` | *(vazio)* | ID do cluster (ex.: `arkcluster2026`). |
 | `CLUSTER_DIR` | *(vazio)* | Pasta compartilhada do cluster (mount). |
 | `ARGS` | `-NoHangDetection` | Argumentos extras (`-crossplay`, `-UseServerNetSpeedCheck`, ...). |
@@ -200,13 +200,50 @@ Se quiser tentar mais performance, teste um por vez:
 
 ---
 
-## 6. Mods
+## 6. Mods (Steam Workshop)
 
-1. Coloque os IDs da **CurseForge** em `GAME_MOD_IDS` (ex.: `895711211,1609138312`).
-2. Reinicie. A ARK baixa os mods na primeira inicialização (pode demorar bastante).
-3. Mods aumentam muito o uso de RAM/CPU emulado. Em 4 vCPU, comece com poucos mods.
-4. Se um mod travar o boot, remova o ID e reinicie; os arquivos ficam em
-   `ShooterGame/Content/Mods`.
+A ARK: Survival Evolved usa mods do **Steam Workshop**. O ID é o número depois de
+`id=` na URL: `.../filedetails/?id=1404697612` → `1404697612` (Awesome SpyGlass!).
+
+1. Painel → servidor → **Startup** → variável **Mods (Steam Workshop IDs)**
+   (`GAME_MOD_IDS`): coloque `1404697612`.
+   - Vários mods: `1404697612,895711211,1609138312` (sem espaços).
+   - A ordem é a prioridade: o primeiro da lista vence conflitos.
+2. Salve e **reinicie** (Stop → Start).
+3. No boot a ARK baixa o mod (SteamCMD), descompacta em
+   `ShooterGame/Content/Mods/1404697612/` e cria `ShooterGame/Content/Mods/1404697612.mod`.
+   O primeiro boot fica bem mais demorado (download + descompactação em emulação).
+   No console/log (`ShooterGame/Saved/Logs/ShooterGame.log`) aparece
+   `Downloading item 1404697612 ... Success. Downloaded item ...`.
+4. Os jogadores baixam o mod automaticamente ao conectar (ou podem se inscrever
+   no item do Workshop antes, para acelerar).
+
+### Como o egg faz isso no ARM64
+
+- Com `GAME_MOD_IDS` preenchido, o `start-ark.sh` adiciona `-automanagedmods` e
+  passa `?GameModIds=<ids>`.
+- O SteamCMD que vem nos arquivos da ARK é x86 e **não funciona no ARM64**
+  (box86 quebra no `steamclient.so` novo com `pthread_mutex_clocklock`).
+  Por isso o egg substitui `Engine/Binaries/ThirdParty/SteamCMD/Linux/steamcmd.sh`
+  por um wrapper que chama o SteamCMD **64-bit** (`/home/container/steamcmd/linux64/steamcmd`)
+  via **box64**, com `+@sSteamCmdForcePlatformType linux`.
+- O download cai em `~/Steam/steamapps/workshop/content/346110/<id>`, que está
+  ligado por symlink em `Engine/Binaries/ThirdParty/SteamCMD/Linux/steamapps` —
+  onde a ARK procura para descompactar.
+- `-mods=` é parâmetro do ASA/CurseForge; a ASE ignora. O egg não usa mais.
+
+### Cuidados
+
+- Mods aumentam muito o uso de RAM/CPU emulado. Em 4 vCPU, adicione **um ou dois
+  por vez** e teste o boot antes de colocar a lista inteira.
+- Se o boot travar/crashar depois de adicionar um mod, remova o ID, reinicie e
+  veja o log. Os arquivos ficam em `ShooterGame/Content/Mods`.
+- Para forçar o re-download de um mod: pare o servidor, apague
+  `ShooterGame/Content/Mods/<id>` e `ShooterGame/Content/Mods/<id>.mod`, e inicie.
+- **Versão 361.7 (Aquatica) x mods antigos:** mods desatualizados podem falhar.
+  A Wildcard mantém o branch `preaquatica` (358.24), compatível com a maioria dos
+  mods de Workshop; nesse caso servidor **e** clientes precisam usar o mesmo
+  branch (Steam → ARK → Propriedades → Betas → `preaquatica`).
 
 ---
 
